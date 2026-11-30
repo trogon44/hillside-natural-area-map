@@ -1,0 +1,76 @@
+# Hillside Natural Area illuminated map: all tunable parameters
+crs: "EPSG:26910"
+park_query: "Hillside Natural Area, El Cerrito, California"
+bbox_buffer_m: 190
+dem:
+  tnm_dataset: "Digital Elevation Model (DEM) 1 meter"
+  prefer: newest            # newest | oldest
+  smooth_sigma_px: 1.5      # gaussian smoothing (02_prep)
+hillshade:
+  azimuth_deg: 315
+  altitude_deg: 40
+  z_factor: 1.0
+projection:                  # used from step 2 onward
+  theta_deg: 25
+  view_bearing_offset_deg: 5 # added to auto bearing; + moves camera north (SW -> WSW)
+  view_bearing_deg: null     # null -> perpendicular to park long axis, camera on SW side
+  v_exag: 1.5
+  a: null                    # null -> sin(theta)
+  k: null                    # null -> v*cos(theta)
+contours:
+  interval_m: 5
+trails:
+  osm_highway: [path, footway, track, steps, bridleway, pedestrian, service, cycleway]
+  # Official Hillside Natural Area trail names/numbers, from the El Cerrito Trail Trekkers map (Dec 2019; data/trail_names_crossref.md).
+  # OSM trails are matched by name (case/"The" insensitive); the official spelling and number are applied.
+  official: {19: "Snowdon Way", 20: "Lower Snowdon Trail", 21: "Upper Snowdon Trail", 22: "Motorcycle Hill Trail", 23: "Julian Steps",
+             24: "Madera-Julian Trail", 25: "Madera to Ridge Trail", 27: "Navellier Trail", 29: "Ridge Trail", 30: "Live Oak Trail",
+             31: "Forest Brown Trail", 32: "The Lower Trail", 33: "The Ken Smith Trail"}
+  # City renamings since the 2019 map (number -> new name); matching still uses the official 2019 names above.
+  renamed: {20: "Castro Trail", 21: "Peralta Trail", 24: "Chochenyo Trail"}
+  road_like: [27, 29, 31]  # fire-road-width trails (Navellier, Ridge, Forest Brown): drawn wider with a faint solid centreline
+  omit: [26, 28, 34]      # Wildwood Creek, Church, Duke and Earl: left out on request (geometry stays, as unnamed connectors)
+  omit_osm_names: ["Wildwood Creek Trail", "Church Trail"]
+display_buffer_m: 175         # vectors other than trails are clipped to park + this buffer
+hydrology:
+  acc_threshold_m2: 4000     # upslope area to call a cell a channel
+occlusion:
+  tol_m: 3.0                 # depth tolerance for visible-line test
+  trail_z_lift_m: 0.5
+render:
+  px_per_m: 1.0              # screen raster resolution
+landcover:
+  ndvi_forest_min: 0.14
+  brightness_forest_max: 125
+  min_patch_m2: 150
+style:
+  show_contours: false
+  show_satellite_layer: false     # satellite raster layer exists but is hidden by default
+  edge_margin_near_m: 150         # terrain kept beyond park boundary, near/side
+  edge_margin_far_m: 60           # ... on the far (high) side
+  tones:                        # hillshade quantiles (within park) for cel-shade bands
+    dark2_q: 0.15
+    dark1_q: 0.42
+    light_q: 0.86
+  tree_spacing_m: 11.5
+  hachure_spacing_m: 8
+  hachures: false               # fall-line hatch strokes (replaced by fine contours)
+  edge_fade_m: 70               # terrain fades to white over this distance inside the margin
+  margins_from: convex_hull     # margins are measured from the park's convex hull (smooth, convex outline)
+  tree_clearance_m: 4.5         # trees may stand this close to trail/drainage centrelines (crowns overlap them)
+  show_access_points: false
+  show_callouts: false
+drainages:
+  outlet_min_acc_m2: 2500
+  head_min_acc_m2: 600
+  n_motorcycle_hill: 1
+  n_hillside: 6
+  min_separation_m: 50
+  smooth_sigma: 3
+  downstream_max_m: 220
+  # Extra streams added by hand (volunteer knowledge): seeded on lidar flow-line ids from build/channels.geojson / vectors.pkl,
+  # traced up (full catchment) and down like the others. Not in OSM; DEM-derived.
+  extra_channels: {madera_chochenyo: chan_044, madera_julian: chan_032}
+  extra_head_min_acc_m2: 1500
+  extra_upstream_max_m: 70      # how far outside the park the head may reach
+  extra_downstream_max_m: 120   # how far outside the park the mouth may reach

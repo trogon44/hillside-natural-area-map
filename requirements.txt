@@ -1,0 +1,14 @@
+numpy
+scipy
+rasterio
+geopandas
+shapely
+pyproj
+matplotlib
+osmnx
+pyyaml
+requests
+pillow
+pysheds
+contourpy
+osmium  # only for 01d_osm_from_extract.py

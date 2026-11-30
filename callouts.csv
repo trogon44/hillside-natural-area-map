@@ -1,0 +1,19 @@
+id,name,E,N,notes
+c01,TBD drainage_head 1,561449.0,4197577.0,PLACEHOLDER drainage head
+c02,TBD drainage_head 2,560986.0,4197932.0,PLACEHOLDER drainage head
+c03,TBD drainage_head 3,561512.0,4197246.0,PLACEHOLDER drainage head
+c04,TBD drainage_head 4,561450.0,4197167.0,PLACEHOLDER drainage head
+c05,TBD drainage_head 5,560976.0,4198000.0,PLACEHOLDER drainage head
+c06,TBD drainage_head 6,560837.0,4198222.0,PLACEHOLDER drainage head
+c07,TBD drainage_head 7,561652.0,4197458.0,PLACEHOLDER drainage head
+c08,TBD drainage_head 8,561728.0,4197118.0,PLACEHOLDER drainage head
+c09,TBD trail_junction 9,561513.2,4197775.3,PLACEHOLDER trail junction
+c10,TBD trail_junction 10,561372.1,4197624.7,PLACEHOLDER trail junction
+c11,TBD trail_junction 11,561510.1,4197333.4,PLACEHOLDER trail junction
+c12,TBD trail_junction 12,561272.9,4197580.7,PLACEHOLDER trail junction
+c13,TBD trail_junction 13,561805.9,4197213.2,PLACEHOLDER trail junction
+c14,TBD trail_junction 14,561433.7,4197257.1,PLACEHOLDER trail junction
+c15,TBD trail_junction 15,561445.7,4197064.5,PLACEHOLDER trail junction
+c16,TBD trail_junction 16,561579.2,4197844.1,PLACEHOLDER trail junction
+c17,TBD vista 17,561043.6,4197876.6,PLACEHOLDER OSM viewpoint: Motorcycle Hill Viewpoint
+c18,TBD ridge_high_point 18,561861.5,4197081.5,PLACEHOLDER local high point 152 m
