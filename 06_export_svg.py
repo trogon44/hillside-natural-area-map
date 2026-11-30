@@ -101,12 +101,17 @@ L["roads"] = cas + fil
 L["road_labels"] = []
 from shapely.ops import linemerge, nearest_points
 from shapely.geometry import LineString as _LS, MultiLineString as _MLS, Point as _Pt
+def halo_label(lid, transform, attrs, txt, fill, halo, sw):
+    """Label with a halo as TWO texts (halo stroke underneath, plain fill on top): Illustrator ignores paint-order, which made the thick stroke cover the fill."""
+    base = f'transform="{transform}" {attrs}'
+    return (f'<g id="{lid}"><text id="{lid}_halo" {base} fill="none" stroke="{halo}" stroke-width="{sw}" stroke-linejoin="round" stroke-linecap="round">{txt}</text>'
+            f'<text id="{lid}_text" {base} fill="{fill}">{txt}</text></g>')
 def road_label(nm, run, k, tag=""):
     ln = np.hypot(*np.diff(run, axis=0).T); cum = np.r_[0, np.cumsum(ln)]
     mid = np.searchsorted(cum, cum[-1] / 2); a, b = run[max(mid - 4, 0)], run[min(mid + 4, len(run) - 1)]
     ang = np.degrees(np.arctan2(b[1] - a[1], b[0] - a[0])); ang = ang - 180 if ang > 90 else ang + 180 if ang < -90 else ang
     m_ = run[mid]
-    return m_, f'<text id="roadname_{k:02d}{tag}" transform="translate({m_[0]:.1f},{m_[1]:.1f}) rotate({ang:.1f})" dy="3.4" text-anchor="middle" font-family="Trebuchet MS, Verdana, sans-serif" font-size="10" fill="#5b4b2c" stroke="#fffdf2" stroke-width="3" stroke-linejoin="round" paint-order="stroke">{e(nm)}</text>'
+    return m_, halo_label(f"roadname_{k:02d}{tag}", f"translate({m_[0]:.1f},{m_[1]:.1f}) rotate({ang:.1f})", 'dy="3.4" text-anchor="middle" font-family="Trebuchet MS, Verdana, sans-serif" font-size="10"', e(nm), "#5b4b2c", "#fffdf2", 3)
 merged, placed = {}, []
 for k, (nm, rs) in enumerate(sorted(rlabels.items())):
     ml = linemerge(_MLS([r[:, :2] for r in rs if len(r) > 1]))                  # join the street's separate pieces so short segments can still carry a name
@@ -180,7 +185,7 @@ for tid, grp in O["trails"].groupby("trail_id"):
             if best is None or bend < best[0]: best = (bend, pa, pb, pm)
         _, pa, pb, pm = best; dx, dy = tx(pb[0]) - tx(pa[0]), ty(pb[1]) - ty(pa[1]); ang = np.degrees(np.arctan2(dy, dx))
         ang = ang - 180 if ang > 90 else ang + 180 if ang < -90 else ang
-        L["labels"].append(f'<text id="label_{tid}" transform="translate({tx(pm[0]):.1f},{ty(pm[1]):.1f}) rotate({ang:.1f})" dy="-6" text-anchor="middle" font-family="Trebuchet MS, Verdana, sans-serif" font-weight="bold" font-size="9.5" fill="#3a2410" stroke="#fffbe8" stroke-width="3" stroke-linejoin="round" paint-order="stroke">{e(nm)}</text>')
+        L["labels"].append(halo_label(f"label_{tid}", f"translate({tx(pm[0]):.1f},{ty(pm[1]):.1f}) rotate({ang:.1f})", 'dy="-6" text-anchor="middle" font-family="Trebuchet MS, Verdana, sans-serif" font-weight="bold" font-size="9.5"', e(nm), "#3a2410", "#fffbe8", 3))
 # casings of every trail first, fills on top, so junctions read as one uninterrupted path
 L["trails"] = ['<g id="trail_casings">' + "".join(tcas) + '</g>', '<g id="trail_fills">' + "".join(tfil) + '</g>']
 col = {"gate": "#e63946", "viewpoint": "#d63ac0", "bench": "#a9713a", "street_access_candidate": "#3fbf57"}
