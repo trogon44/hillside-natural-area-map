@@ -21,4 +21,5 @@ if not out.exists():
         o.write(arr)
 src = ROOT / "data/SOURCES.md"
 line = f"| naip_rgbn.tif | USGS NAIPImagery ImageServer exportImage (RGB+NIR), pixel-aligned to DEM grid | {dt.date.today().isoformat()} | EPSG:26910 | acquisition 2023-05-27/28, 0.6 m, USDA-FSA-APFO (resampled to 1 m) |\n"
-if "naip_rgbn" not in src.read_text(): src.write_text(src.read_text() + line)
+_t = src.read_text()
+if "naip_rgbn" not in _t: src.write_text(_t.replace("\n\n## ", "\n" + line.rstrip("\n") + "\n\n## ", 1) if "\n\n## " in _t else _t + line)

@@ -15,7 +15,9 @@ today = dt.date.today().isoformat()
 src_log = []
 
 def log(name, source, crs, note=""):
-    src_log.append(f"| {name} | {source} | {today} | {crs} | {note} |")
+    p = RAW / name
+    when = dt.date.fromtimestamp(p.stat().st_mtime).isoformat() if p.exists() else today      # date the cached file was actually retrieved
+    src_log.append(f"| {name} | {source} | {when} | {crs} | {note} |")
 
 OVERPASS = ["https://overpass-api.de/api", "https://overpass.kumi.systems/api", "https://overpass.private.coffee/api"]
 def osm_features(poly, tags):
@@ -113,7 +115,7 @@ def main(force, skip_osm=False):
                 sub = f[f.geom_type.isin([gt, "Multi" + gt])]
                 if len(sub):
                     sub.to_file(opath, layer=name, driver="GPKG")
-        log("osm_features.gpkg", "OSM Overpass via osmnx, buffered park bbox", "EPSG:4326", "highway/waterway/amenity/entrance/etc.")
+        log("osm_features.gpkg", "OSM (Overpass via osmnx, or Geofabrik extract via 01d_osm_from_extract.py), buffered park bbox", "EPSG:4326", "highway/waterway/amenity/entrance/etc.")
         L = gpd.read_file(opath, layer="lines")
         print("OSM lines:", len(L)); print(L["highway"].value_counts(dropna=False).to_string())
 
@@ -124,7 +126,7 @@ def main(force, skip_osm=False):
             bf = bf[bf.geom_type.isin(["Polygon", "MultiPolygon"])]
             keepc = [c for c in ["id", "building", "name", "building:levels", "geometry"] if c in bf.columns]
             bf[keepc].to_file(bpath2, driver="GPKG")
-        log("osm_buildings.gpkg", "OSM Overpass via osmnx (building=*)", "EPSG:4326", "footprints only; heights assumed")
+        log("osm_buildings.gpkg", "OSM (Overpass via osmnx, or Geofabrik extract via 01d_osm_from_extract.py), building=*", "EPSG:4326", "footprints only; heights assumed")
         print("OSM buildings:", len(gpd.read_file(bpath2)))
 
     # --- GPS tracks
@@ -132,7 +134,10 @@ def main(force, skip_osm=False):
     print(f"GPX files in data/gps: {len(gpx)}", [p.name for p in gpx])
 
     sp = ROOT / "data" / "SOURCES.md"
-    sp.write_text("# Data sources\n\n| File | Source | Retrieved | CRS | Notes |\n|---|---|---|---|---|\n" + "\n".join(src_log) + "\n")
+    old = sp.read_text() if sp.exists() else ""
+    tail = old[old.index("\n## "):] if "\n## " in old else ""                                 # keep the hand-written sections (extract, streams, trail names...)
+    if (RAW / "naip_rgbn.tif").exists(): log("naip_rgbn.tif", "USGS NAIPImagery ImageServer exportImage (RGB+NIR), pixel-aligned to DEM grid", "EPSG:26910", "acquisition 2023-05-27/28, 0.6 m, USDA-FSA-APFO (resampled to 1 m)")
+    sp.write_text("# Data sources\n\n| File | Source | Retrieved | CRS | Notes |\n|---|---|---|---|---|\n" + "\n".join(src_log) + "\n" + tail)
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(); ap.add_argument("--force", action="store_true"); ap.add_argument("--skip-osm", action="store_true", help="use cached OSM-derived data when Overpass is unreachable")

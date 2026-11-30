@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Cartoon houses from OSM building footprints: projected footprint + roof lifted by an assumed height, occlusion-tested."""
+import zlib
 import pickle
 import numpy as np, geopandas as gpd, shapely
 from shapely.geometry import MultiPoint
@@ -23,7 +24,7 @@ for _, b in B.iterrows():
     X, Y, D = P(xy[:, 0], xy[:, 1], np.full(len(xy), z0)); _, Yh, _ = P(xy[:, 0], xy[:, 1], np.full(len(xy), z0 + h))
     dy = float(np.mean(Yh - Y)); cx, cy, cd = P(c.x, c.y, z0)
     hull = np.array(MultiPoint(np.r_[np.c_[X, Y], np.c_[X, Y + dy]]).convex_hull.exterior.coords)
-    rows.append(dict(foot=np.c_[X, Y], roof=np.c_[X, Y + dy], walls=hull, depth=float(cd), c=(float(cx), float(cy)), pal=int(hash(str(b.get("id"))) % 5)))
+    rows.append(dict(foot=np.c_[X, Y], roof=np.c_[X, Y + dy], walls=hull, depth=float(cd), c=(float(cx), float(cy)), pal=int(zlib.crc32(str(b.get("id")).encode()) % 5)))
 vis = vis_flags(np.array([r["c"] for r in rows]), np.array([r["depth"] for r in rows]), smooth=False, tol=2.0)
 rows = [r for r, v in zip(rows, vis) if v]
 print("houses:", len(rows), "of", len(B), "footprints visible")

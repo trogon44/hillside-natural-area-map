@@ -4,6 +4,8 @@
 |---|---|---|---|---|
 | boundary.gpkg | OSM Nominatim geocode 'Hillside Natural Area, El Cerrito, California' | 2026-11-25 | EPSG:4326 (stored); reprojected to EPSG:26910 |  |
 | dem_1m_clip.tif | USGS 3DEP 1 m DEM via TNM, windowed read: USGS one meter x56y420 CA NoCAL Wildfires B5b 2018 (pub 2020-03-18) https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/CA_NoCAL_Wildfires_B5b_2018/TIFF/USGS_1m_x56y420_CA_NoCAL_Wildfires_B5b_2018.tif | 2026-11-25 | EPSG:26910 | native CRS of tile; reprojected in 02_prep if needed |
+| osm_features.gpkg | OSM (Overpass via osmnx, or Geofabrik extract via 01d_osm_from_extract.py), buffered park bbox | 2026-11-30 | EPSG:4326 | highway/waterway/amenity/entrance/etc. |
+| osm_buildings.gpkg | OSM (Overpass via osmnx, or Geofabrik extract via 01d_osm_from_extract.py), building=* | 2026-11-30 | EPSG:4326 | footprints only; heights assumed |
 | naip_rgbn.tif | USGS NAIPImagery ImageServer exportImage (RGB+NIR), pixel-aligned to DEM grid | 2026-11-25 | EPSG:26910 | acquisition 2023-05-27/28, 0.6 m, USDA-FSA-APFO (resampled to 1 m) |
 
 ## Roads (TIGERweb)
