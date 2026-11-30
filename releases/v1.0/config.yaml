@@ -44,6 +44,10 @@ landcover:
   brightness_forest_max: 125
   min_patch_m2: 150
 style:
+  title_text: "Hillside Natural Area, El Cerrito, CA"
+  legend_margin_px: 130      # inset of the key (left) and legend (right) from the canvas edge; a slight overlap with the map's faded edge is intended
+  legend_right_margin_px: 100   # inset of the legend from the right edge
+  title_margin_px: 80        # white band added above the map for the title
   show_contours: false
   show_satellite_layer: false     # satellite raster layer exists but is hidden by default
   edge_margin_near_m: 150         # terrain kept beyond park boundary, near/side

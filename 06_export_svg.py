@@ -202,8 +202,57 @@ defs += f'<defs><mask id="edge_fade" maskUnits="userSpaceOnUse" x="0" y="0" widt
 MASKED = {"terrain_base", "contours", "roads", "houses", "hydrology", "terrain_shading", "road_labels", "satellite_reference"}
 if not cfg["style"]["show_access_points"]: L["access_points"] = []
 if not cfg["style"]["show_callouts"]: L["callout_anchors"] = []
-L["credits"] = [f'<text id="credit_osm" x="{VW - 16}" y="{VH - 14}" text-anchor="end" font-family="Trebuchet MS, Verdana, sans-serif" font-size="9" fill="#5b4b2c" fill-opacity=".85">&#169; OpenStreetMap contributors</text>']
-order = ["terrain_base", "terrain_shading", "park_boundary", "contours", "hydrology", "trails", "roads", "houses", "trees", "satellite_reference", "road_labels", "labels", "access_points", "callout_anchors", "compass", "credits"]
+# ---- title, and a bottom-right stack: vertical exaggeration, scale bar, data source (kept clear of the map graphics)
+TOPM = int(cfg["style"].get("title_margin_px", 0)); FONTF = "Trebuchet MS, Verdana, sans-serif"
+L["title"] = [f'<text id="map_title" x="{VW / 2:.0f}" y="{-TOPM + 52}" text-anchor="middle" font-family="{FONTF}" font-weight="bold" font-size="36" fill="#3a2410">{e(cfg["style"].get("title_text", ""))}</text>'] if TOPM else []
+SB_M = 200; sbw = SB_M * s                                                     # 1 svg px = 1/s metres along the left-right axis
+t = lambda x, y, txt, **k: f'<text x="{x:.1f}" y="{y:.1f}" font-family="{FONTF}" fill="#3a2410" ' + " ".join(f'{a.replace("_", "-")}="{b}"' for a, b in k.items()) + f'>{txt}</text>'
+SW, SH = int(sbw) + 24, 150                                                    # stack size
+solid_ = fade > .35
+cands = [(VW - SW - 22, VH - SH - 10), (22, VH - SH - 10)]
+sx0, sy0 = min(cands, key=lambda p: int(solid_[int(p[1]) - 6:int(p[1] + SH) + 6, int(p[0]) - 6:int(p[0] + SW) + 6].sum()))
+print("info stack at", (round(sx0), round(sy0)), "map pixels under it:", int(solid_[int(sy0) - 6:int(sy0 + SH) + 6, int(sx0) - 6:int(sx0 + SW) + 6].sum()))
+seg = sbw / 2
+L["scale_bar"] = [
+    f'<g id="vertical_exaggeration" transform="translate({sx0:.1f},{sy0:.1f})">' + t(sbw, 14, f'Vertical exaggeration {cfg["projection"]["v_exag"]:g}&#215;', font_size=12, font_weight="bold", text_anchor="end")
+    + t(sbw, 30, f'view angle {cfg["projection"]["theta_deg"]:g}&#176; above horizontal', font_size=9, font_style="italic", fill_opacity=".8", text_anchor="end") + '</g>',
+    f'<g id="scale_bar" transform="translate({sx0:.1f},{sy0 + 52:.1f})">'
+    f'<rect x="0" y="14" width="{seg:.1f}" height="7" fill="#3a2410" stroke="#3a2410" stroke-width="1"/><rect x="{seg:.1f}" y="14" width="{seg:.1f}" height="7" fill="#fff" stroke="#3a2410" stroke-width="1"/>'
+    + t(0, 10, "0", font_size=10, text_anchor="middle") + t(seg, 10, f"{SB_M // 2}", font_size=10, text_anchor="middle") + t(sbw, 10, f"{SB_M} m", font_size=10, text_anchor="middle")
+    + t(0, 36, "approximate, left to right only", font_size=9, font_style="italic", fill_opacity=".8") + '</g>']
+L["credits"] = [f'<g id="data_source" transform="translate({sx0:.1f},{sy0 + 112:.1f})">' + t(0, 12, "Map data &#169; OpenStreetMap contributors", font_size=10, fill_opacity=".9")
+                + t(0, 26, "Terrain: USGS 3DEP lidar", font_size=9, font_style="italic", fill_opacity=".8") + '</g>']
+# ---- legend (top right, mirrors the key on the left): trail, wide trail, stream, park boundary
+LEG_ITEMS = [("Trail", "trail"), ("Wide trail (fire road)", "wide"), ("Stream", "stream"), ("Park boundary", "boundary")]
+LEG_EXTRA_ROWS = 1                                                             # room reserved for the private "area to protect" row
+rowh_l, sw_w, fs_l, fs_h = 24, 44, 13.4, 19
+def text_w(txt, size, path="/System/Library/Fonts/Supplemental/Trebuchet MS.ttf"):
+    try:
+        from PIL import ImageFont
+        return ImageFont.truetype(path, 200).getlength(txt) * size / 200          # measured with the real font where available
+    except Exception:
+        return 0.55 * size * len(txt)
+widest = max(text_w(a, fs_l) for a, _ in LEG_ITEMS)
+lw_ = sw_w + 12 + widest
+lx1 = sx0 + sbw                              # right edge of the scale bar / exaggeration note: the legend's longest label ends here
+lx0 = lx1 - lw_
+lhead_top = -int(cfg["style"].get("title_margin_px", 0)) + 52 + 8 - 10; lhy = lhead_top + 14; lrow0 = lhy + 34
+print("legend overlap with map pixels:", int((fade > .35)[max(int(lhead_top), 0):int(lrow0 + (len(LEG_ITEMS) + LEG_EXTRA_ROWS) * rowh_l), int(lx0) - 8:int(lx1) + 8].sum()))
+def swatch(kind, x, y):
+    x2 = x + sw_w
+    if kind == "trail": return f'<path d="M{x},{y} L{x2},{y}" stroke="#4a2c14" stroke-width="5.4" stroke-linecap="butt"/><path d="M{x},{y} L{x2},{y}" stroke="#fbe9b7" stroke-width="3" stroke-linecap="butt"/>'
+    if kind == "wide": return (f'<path d="M{x},{y} L{x2},{y}" stroke="#4a2c14" stroke-width="7.4" stroke-linecap="butt"/><path d="M{x},{y} L{x2},{y}" stroke="#fbe9b7" stroke-width="4.8" stroke-linecap="butt"/>'
+                               f'<path d="M{x},{y} L{x2},{y}" stroke="#a9834a" stroke-opacity=".55" stroke-width=".8" stroke-linecap="butt"/>')
+    if kind == "stream": return f'<path d="M{x},{y} L{x2},{y}" stroke="#2a73b0" stroke-width="4.1" stroke-linecap="butt"/><path d="M{x},{y} L{x2},{y}" stroke="#8fd6f7" stroke-width="2.4" stroke-linecap="butt"/>'
+    if kind == "boundary": return f'<path d="M{x},{y} L{x2},{y}" stroke="#1f5a30" stroke-width="3" stroke-linecap="butt"/>'
+leg = [f'<text x="{lx0 + sw_w + 7:.1f}" y="{lhy:.1f}" text-anchor="middle" font-family="{FONTF}" font-weight="bold" font-size="{fs_h}" fill="#000000">Legend</text>',
+       f'<line x1="{lx0 + sw_w + 7 - 0.58 * fs_h * 6 / 2:.1f}" y1="{lhy + 6:.1f}" x2="{lx0 + sw_w + 7 + 0.58 * fs_h * 6 / 2:.1f}" y2="{lhy + 6:.1f}" stroke="#000000" stroke-width="1.4"/>']
+for k_, (lab, kind) in enumerate(LEG_ITEMS):
+    yy = lrow0 + k_ * rowh_l
+    leg.append(f'<g id="legend_{kind}" fill="none">' + swatch(kind, lx0 + 2, yy) + f'</g><text x="{lx0 + sw_w + 12:.1f}" y="{yy + fs_l * .34:.1f}" font-family="{FONTF}" font-size="{fs_l}" fill="#000000">{lab}</text>')
+L["legend"] = leg
+import json; (BUILD / "legend_geom.json").write_text(json.dumps(dict(x0=lx0, x1=lx1, sw_w=sw_w, row0=lrow0, rowh=rowh_l, n=len(LEG_ITEMS), fs=fs_l, font=FONTF)))
+order = ["terrain_base", "terrain_shading", "park_boundary", "contours", "hydrology", "trails", "roads", "houses", "trees", "satellite_reference", "road_labels", "labels", "access_points", "callout_anchors", "compass", "credits", "scale_bar", "title", "legend"]
 def build(sat_on):
     out = []
     for k in order:
@@ -213,7 +262,7 @@ def build(sat_on):
         if k in MASKED: style += ' mask="url(#edge_fade)"'
         out.append(f'<g id="{k}" inkscape:groupmode="layer" inkscape:label="{k}"{style}>' + "\n".join(L[k]) + "</g>")
     return (f'<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" '
-            f'width="{VW}" height="{VH}" viewBox="0 0 {VW} {VH}">\n{defs}\n' + "\n".join(out) + "\n</svg>\n")
+            f'width="{VW}" height="{VH + TOPM}" viewBox="0 {-TOPM} {VW} {VH + TOPM}">\n{defs}\n' + "\n".join(out) + "\n</svg>\n")
 (BUILD / "hillside_base.svg").write_text(build(False)); (BUILD / "hillside_satellite_overlay.svg").write_text(build(True))
 import os
 print(f"wrote hillside_base.svg ({os.path.getsize(BUILD/'hillside_base.svg')/1e6:.1f} MB), {VW}x{VH}; layers: {', '.join(order)}")
