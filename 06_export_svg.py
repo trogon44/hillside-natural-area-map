@@ -197,7 +197,8 @@ defs += f'<defs><mask id="edge_fade" maskUnits="userSpaceOnUse" x="0" y="0" widt
 MASKED = {"terrain_base", "contours", "roads", "houses", "hydrology", "terrain_shading", "road_labels", "satellite_reference"}
 if not cfg["style"]["show_access_points"]: L["access_points"] = []
 if not cfg["style"]["show_callouts"]: L["callout_anchors"] = []
-order = ["terrain_base", "terrain_shading", "park_boundary", "contours", "hydrology", "trails", "roads", "houses", "trees", "satellite_reference", "road_labels", "labels", "access_points", "callout_anchors", "compass"]
+L["credits"] = [f'<text id="credit_osm" x="{VW - 16}" y="{VH - 14}" text-anchor="end" font-family="Trebuchet MS, Verdana, sans-serif" font-size="9" fill="#5b4b2c" fill-opacity=".85">&#169; OpenStreetMap contributors</text>']
+order = ["terrain_base", "terrain_shading", "park_boundary", "contours", "hydrology", "trails", "roads", "houses", "trees", "satellite_reference", "road_labels", "labels", "access_points", "callout_anchors", "compass", "credits"]
 def build(sat_on):
     out = []
     for k in order:
