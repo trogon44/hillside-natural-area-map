@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Fetch park boundary, 3DEP 1 m DEM window, and OSM vectors. Idempotent (use --force to refetch)."""
-import argparse, datetime as dt, sys
+import argparse, re, datetime as dt, sys
 from pathlib import Path
 import geopandas as gpd, numpy as np, osmnx as ox, rasterio, requests, yaml
 from rasterio.windows import from_bounds
@@ -16,7 +16,9 @@ src_log = []
 
 def log(name, source, crs, note=""):
     p = RAW / name
-    when = dt.date.fromtimestamp(p.stat().st_mtime).isoformat() if p.exists() else today      # date the cached file was actually retrieved
+    prev = ROOT / "data" / "SOURCES.md"                                                       # keep the recorded retrieval date for cached files (file mtimes change on git clone)
+    m = re.search(r"^\| " + re.escape(name) + r" \|[^|]*\| (\d{4}-\d{2}-\d{2}) \|", prev.read_text(), re.M) if prev.exists() else None
+    when = m.group(1) if m else (dt.date.fromtimestamp(p.stat().st_mtime).isoformat() if p.exists() else today)
     src_log.append(f"| {name} | {source} | {when} | {crs} | {note} |")
 
 OVERPASS = ["https://overpass-api.de/api", "https://overpass.kumi.systems/api", "https://overpass.private.coffee/api"]
